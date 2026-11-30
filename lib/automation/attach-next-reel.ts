@@ -6,8 +6,13 @@ import {
   type InstagramMedia,
 } from "@/lib/instagram/provider";
 
-function isReel(media: InstagramMedia): boolean {
-  return media.media_product_type === "REELS";
+/**
+ * Any feed post counts as "the next post": a reel, a single photo or video, or
+ * a carousel. Only stories are left out; they expire and are not commented on
+ * the same way, and the account's media list does not normally include them.
+ */
+function isFeedPost(media: InstagramMedia): boolean {
+  return media.media_product_type !== "STORY";
 }
 
 export type AttachNextReelResult = {
@@ -17,8 +22,11 @@ export type AttachNextReelResult = {
 };
 
 /**
- * Bind each pending "next reel" campaign to the earliest reel published after
- * it was created. Kept outside the HTTP route so the long-running worker can
+ * Bind each pending "next post" campaign to the earliest post (reel, photo or
+ * carousel) published after it was created. The names still say "reel" because
+ * the feature started as reels-only; the column is pendingNextReel.
+ *
+ * Kept outside the HTTP route so the long-running worker can
  * run the same check on every comment-poll interval.
  */
 export async function attachPendingNextReels(): Promise<AttachNextReelResult> {
@@ -54,12 +62,12 @@ export async function attachPendingNextReels(): Promise<AttachNextReelResult> {
     checked += automations.length;
     if (!account || !hasInstagramCredentials(account)) continue;
 
-    let reels: InstagramMedia[];
+    let posts: InstagramMedia[];
     try {
       const context = await createInstagramContext(account);
       const media = await getUserMedia({ context, limit: 25 });
-      reels = media
-        .filter(isReel)
+      posts = media
+        .filter(isFeedPost)
         .sort(
           (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
         );
@@ -70,17 +78,17 @@ export async function attachPendingNextReels(): Promise<AttachNextReelResult> {
     }
 
     for (const automation of automations) {
-      // The "next" reel = the earliest one posted after the campaign was created.
-      const nextReel = reels.find(
-        (reel) => new Date(reel.timestamp) > automation.createdAt
+      // The "next" post = the earliest one published after the campaign was created.
+      const nextPost = posts.find(
+        (post) => new Date(post.timestamp) > automation.createdAt
       );
-      if (!nextReel) continue;
+      if (!nextPost) continue;
 
       await prisma.automation.update({
         where: { id: automation.id },
         data: {
-          postId: nextReel.id,
-          postUrl: nextReel.permalink ?? null,
+          postId: nextPost.id,
+          postUrl: nextPost.permalink ?? null,
           pendingNextReel: false,
         },
       });

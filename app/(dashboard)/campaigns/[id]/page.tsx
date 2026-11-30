@@ -160,7 +160,7 @@ export default function CampaignDetailPage() {
   const trigger = campaign.matchAnyPost
     ? t("Any post or reel")
     : campaign.pendingNextReel
-      ? t("Your next reel")
+      ? "下一篇貼文／Reel"
       : t("A specific post or reel");
   const matchText = campaign.matchAnyWord
     ? t("Any comment")
