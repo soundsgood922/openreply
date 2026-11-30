@@ -3,7 +3,7 @@ import Nodemailer from "next-auth/providers/nodemailer";
 import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db/client";
-import { ensureWorkspaceForUser, getPrimaryWorkspace } from "@/lib/workspace";
+import { ensureWorkspaceForUser, getPrimaryWorkspace, hasBrandAccess } from "@/lib/workspace";
 import { isEmailAllowedToSignIn } from "@/lib/env";
 
 type AdapterPrismaClient = Parameters<typeof PrismaAdapter>[0];
@@ -34,7 +34,10 @@ export const authConfig = {
     // Runs before the magic link is sent, so a blocked address never receives
     // one, and again when the link is verified.
     async signIn({ user }) {
-      return isEmailAllowedToSignIn(user?.email);
+      if (isEmailAllowedToSignIn(user?.email)) return true;
+      // Members of a brand and people with an open invitation get in even
+      // when ALLOWED_EMAILS leaves them out.
+      return hasBrandAccess(user?.email);
     },
     async session({ session, user }) {
       if (session.user) {
@@ -52,6 +55,9 @@ export const authConfig = {
   },
   pages: {
     signIn: "/login",
+    // Failed magic links (expired, already used, blocked) land back on the
+    // login page with ?error=, which explains them in plain words.
+    error: "/login",
     verifyRequest: "/verify-request",
   },
   session: {

@@ -1,3 +1,5 @@
+import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
 import { EMAIL_PROVIDER_ID, signIn } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { getCampaignTemplate } from "@/lib/templates/campaign-templates";
@@ -22,6 +24,7 @@ export default async function LoginPage({
     checkEmail?: string;
     callbackUrl?: string;
     template?: string;
+    error?: string;
   }>;
 }) {
   const { t } = await getI18n();
@@ -61,12 +64,26 @@ export default async function LoginPage({
     : null;
   const callbackUrl = params.callbackUrl ?? templateCallbackUrl ?? "/dashboard";
 
+  const errorMessage = params.error ? loginErrorMessage(params.error) : null;
+
   async function sendMagicLink(formData: FormData) {
     "use server";
-    await signIn(EMAIL_PROVIDER_ID, {
-      email: String(formData.get("email") ?? ""),
-      redirectTo: callbackUrl,
-    });
+    try {
+      await signIn(EMAIL_PROVIDER_ID, {
+        email: String(formData.get("email") ?? ""),
+        redirectTo: callbackUrl,
+      });
+    } catch (error) {
+      // A refused address must come back to this form with an explanation,
+      // not crash into a blank error page. Next's own redirect is not an
+      // AuthError, so it still passes through.
+      if (error instanceof AuthError) {
+        const query = new URLSearchParams({ error: error.type });
+        if (params.callbackUrl) query.set("callbackUrl", params.callbackUrl);
+        redirect(`/login?${query}`);
+      }
+      throw error;
+    }
   }
 
   return (
@@ -86,6 +103,11 @@ export default async function LoginPage({
             </div>
           ) : (
             <form action={sendMagicLink}>
+              {errorMessage && (
+                <p role="alert" className="mb-5 rounded-xl bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive">
+                  {errorMessage}
+                </p>
+              )}
               <label htmlFor="email" className="block text-xl font-bold text-foreground">
                 電子信箱帳號
               </label>
@@ -111,4 +133,16 @@ export default async function LoginPage({
       </div>
     </div>
   );
+}
+
+/** Plain-language reason for an Auth.js error code passed back as ?error=. */
+function loginErrorMessage(code: string): string {
+  switch (code) {
+    case "AccessDenied":
+      return "這個信箱沒有登入權限。請確認信箱有沒有打錯，或請品牌管理員先寄邀請給你。";
+    case "Verification":
+      return "登入連結已失效或已經用過了，請重新寄送一次。";
+    default:
+      return "登入時發生問題，請稍後再試一次。";
+  }
 }

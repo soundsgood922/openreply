@@ -9,6 +9,29 @@ import type { Workspace, WorkspaceRole } from "@/app/generated/prisma/client";
  */
 export const ACTIVE_WORKSPACE_COOKIE = "or_workspace";
 
+/**
+ * Whether an address already has a way into a brand: it belongs to one, or
+ * holds an invitation that is still open. Such people may sign in even when
+ * they are missing from ALLOWED_EMAILS, so inviting someone is enough to let
+ * them in and removing them from every brand is enough to shut them out.
+ */
+export async function hasBrandAccess(email: string | null | undefined): Promise<boolean> {
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  const [member, invitation] = await Promise.all([
+    prisma.workspaceMember.findFirst({
+      // Auth.js stores addresses lower-cased, so an exact match is enough.
+      where: { user: { email: normalized } },
+      select: { id: true },
+    }),
+    prisma.workspaceInvitation.findFirst({
+      where: { email: normalized, status: "PENDING", expiresAt: { gt: new Date() } },
+      select: { id: true },
+    }),
+  ]);
+  return Boolean(member || invitation);
+}
+
 /** Every brand a person belongs to, oldest membership first. */
 export async function listMemberships(userId: string) {
   return prisma.workspaceMember.findMany({
