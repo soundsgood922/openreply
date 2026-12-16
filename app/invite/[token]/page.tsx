@@ -11,7 +11,7 @@ type InvitePageProps = {
 };
 
 export const metadata: Metadata = {
-  title: "後台邀請｜OpenReply",
+  title: "後台邀請｜聲藝留言機器人",
   robots: { index: false, follow: false },
 };
 

@@ -14,22 +14,21 @@ const notoSansTC = Noto_Sans_TC({
   preload: false,
 });
 
+const SITE_TITLE = "聲藝留言機器人︱後台管理";
+const SITE_DESCRIPTION = "IG／FB 留言自動回覆與私訊管理";
+
 export const metadata: Metadata = {
-  title: "OpenReply - Open source Instagram comment-to-DM automation",
-  description:
-    "A free, self-hosted ManyChat alternative. Send an Instagram DM automatically when someone comments a keyword on your post or reel, using the official Meta API.",
-  keywords: [
-    "instagram automation",
-    "comment to DM",
-    "instagram private replies",
-    "social commerce",
-    "manychat alternative",
-  ],
+  // Absolute base for og:image and other links that previews (Notion, LINE,
+  // Slack) fetch from outside the site.
+  metadataBase: new URL(process.env.NEXTAUTH_URL ?? "https://openreply-metavoice1.vercel.app"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_TITLE,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "OpenReply",
-    statusBarStyle: "black-translucent",
+    title: "聲藝留言機器人",
+    statusBarStyle: "default",
   },
   icons: {
     icon: [
@@ -38,10 +37,26 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  // Link previews. Every page shares one title and image, since the pages
+  // themselves sit behind the login.
+  openGraph: {
+    type: "website",
+    siteName: SITE_TITLE,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "zh_TW",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: SITE_TITLE }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ["/og.png"],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#18181b",
+  themeColor: "#f3f4ef",
   width: "device-width",
   initialScale: 1,
   // Installed on iOS the app owns the full screen, notch included; the safe

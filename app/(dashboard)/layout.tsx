@@ -11,9 +11,8 @@ import {
 } from "@/lib/workspace";
 import { isPlatformAdmin } from "@/lib/env";
 
-export async function generateMetadata() {
-  const { t } = await getI18n();
-  return { title: t("OpenReply - Open source Instagram comment-to-DM automation") };
+export function generateMetadata() {
+  return { title: "聲藝留言機器人︱後台管理" };
 }
 
 export default async function DashboardLayout({

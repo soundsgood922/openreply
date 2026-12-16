@@ -6,14 +6,14 @@ import type { MetadataRoute } from "next";
 // a phone practical.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "OpenReply",
-    short_name: "OpenReply",
-    description: "Instagram comment-to-DM automation",
+    name: "聲藝留言機器人︱後台管理",
+    short_name: "聲藝留言機器人",
+    description: "IG／FB 留言自動回覆與私訊管理",
     start_url: "/dashboard",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#18181b",
-    theme_color: "#18181b",
+    background_color: "#f3f4ef",
+    theme_color: "#f3f4ef",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

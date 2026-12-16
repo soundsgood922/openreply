@@ -9,13 +9,8 @@ import { isPublicDemoHost } from "@/lib/env";
 const GITHUB_URL = "https://github.com/diwenne/openreply";
 const SETUP_DOCS_URL = `${GITHUB_URL}/blob/main/docs/setup.md`;
 
-export async function generateMetadata() {
-  const { t } = await getI18n();
-  return {
-    title: t("Login - OpenReply"),
-    description: t("Sign in to manage Instagram comment-to-DM campaigns."),
-  };
-}
+// The login page is what link previews land on, so it keeps the site-wide
+// title and description from the root layout.
 
 export default async function LoginPage({
   searchParams,
